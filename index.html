@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZIOUZE - Interactive Challenge</title>
+    <!-- Imports Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Imports Inter font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        /* Custom "liquid glass" styles */
+        .glass-card {
+            /* 10% white background, backdrop-blur, 10% white border, heavy shadow */
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+        }
+
+        .glass-button {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: all 0.2s ease-in-out;
+        }
+        .glass-button:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transform: scale(1.03); /* Added pop effect */
+        }
+
+        /* Neon Blue Glow Effect */
+        .neon-blue-text {
+            color: #00f2ff;
+            text-shadow: 0 0 8px #00f2ff; /* Reduced glow */
+        }
+        .neon-blue-bg {
+            background-color: #00f2ff;
+            box-shadow: 0 0 15px #00f2ff; /* Reduced glow */
+        }
+        .neon-blue-border {
+            border-color: #00f2ff;
+            box-shadow: 0 0 6px #00f2ff; /* Reduced glow */
+        }
+
+        /* Hide scrollbar */
+        body::-webkit-scrollbar {
+            display: none;
+        }
+        body {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Simple fade-in animation for pages */
+        .page {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        /* --- Notification Styles --- */
+        #notification-container {
+            pointer-events: none; /* Allows clicks to go "through" the container */
+            position: fixed;
+            top: 1rem;
+            left: 0;
+            right: 0;
+            max-width: 24rem; /* Smaller max-width for popups */
+            margin-left: auto;
+            margin-right: auto;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            padding-left: 1rem;
+            padding-right: 1rem;
+        }
+        .notification-popup {
+            background: rgba(40, 40, 40, 0.6); /* Darker glass for notifications */
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border-radius: 1.5rem; /* 24px, very curved */
+            padding: 1rem; /* 16px */
+            display: flex;
+            align-items: center;
+            opacity: 0;
+            transform: translateY(-20px) scale(0.95);
+            transition: all 0.3s cubic-bezier(0.21, 1.02, 0.73, 1); /* Bouncy "pop-in" */
+            pointer-events: all; /* Individual notifications are clickable */
+        }
+        .notification-popup.show {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        .notification-popup.hide {
+            opacity: 0;
+            transform: translateY(-10px) scale(0.95);
+        }
+        .notification-icon {
+            margin-right: 0.75rem; /* 12px */
+            width: 1.5rem; /* 24px */
+            height: 1.5rem; /* 24px */
+            flex-shrink: 0;
+        }
+        .notification-popup.success .notification-icon { color: #00f2ff; }
+        .notification-popup.error .notification-icon { color: #ff4d4d; }
+        .notification-popup.info .notification-icon { color: #ffffff; }
+        /* --- End Notification Styles --- */
+
+        /* --- Holographic Map Styles (UPDATED) --- */
+        .holographic-map-wrapper {
+            perspective: 900px; /* View distance */
+        }
+        .holographic-map-content {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(10, 10, 15, 0.3); /* Dark, semi-transparent base */
+            border: 2px solid rgba(0, 242, 255, 0.3);
+            box-shadow: 0 0 25px rgba(0, 242, 255, 0.3), inset 0 0 15px rgba(0, 242, 255, 0.1);
+            border-radius: 1rem; /* 16px */
+            padding: 1.5rem; /* 24px */
+            transform: rotateX(30deg) scale(0.9); /* Tilted view */
+            transition: transform 0.5s ease;
+            overflow: hidden;
+        }
+        .holographic-map-wrapper:hover .holographic-map-content {
+            transform: rotateX(20deg) scale(0.95); /* Less tilt on hover */
+            box-shadow: 0 0 35px rgba(0, 242, 255, 0.5), inset 0 0 20px rgba(0, 242, 255, 0.2);
+        }
+
+        /* NEW: Replaces old grid style */
+        .map-grid-lines {
+            position: absolute;
+            inset: 0;
+            opacity: 0.2;
+            background-image: 
+                repeating-linear-gradient(to right, #00f2ff, #00f2ff 1px, transparent 1px, transparent 10%), 
+                repeating-linear-gradient(to bottom, #00f2ff, #00f2ff 1px, transparent 1px, transparent 10%),
+                radial-gradient(circle at center, rgba(0, 242, 255, 0.2), transparent 60%); 
+            background-size: 2.5rem 2.5rem, 2.5rem 2.5rem, 100% 100%;
+            z-index: 1;
+        }
+
+        /* NEW: Container for buildings */
+        .map-buildings-container {
+            position: absolute;
+            inset: 0;
+            z-index: 2;
+            animation: pulse-buildings 5s infinite alternate;
+        }
+
+        /* NEW: Individual building block */
+        .map-building {
+            position: absolute;
+            background-color: rgba(0, 242, 255, 0.15);
+            border: 1px solid rgba(0, 242, 255, 0.4);
+            /* Simulates a 3D top edge */
+            border-top: 2px solid rgba(179, 252, 255, 0.7);
+            box-shadow: 0 0 8px rgba(0, 242, 255, 0.2);
+            transition: all 0.3s ease;
+        }
+        
+        /* NEW: Shop building variant */
+        .map-building.shop {
+            background-color: rgba(255, 0, 100, 0.15); /* Pinkish for shops */
+            border-color: rgba(255, 0, 100, 0.4);
+            border-top-color: rgba(255, 179, 213, 0.7);
+        }
+
+        /* NEW: Pulse animation for buildings */
+        @keyframes pulse-buildings {
+            0% { opacity: 0.7; }
+            100% { opacity: 1; }
+        }
+
+        .map-pin {
+            /* Add a drop shadow to make it 'float' */
+            filter: drop-shadow(0 5px 15px rgba(0, 242, 255, 0.4));
+            z-index: 5; /* Keep pin z-index low, but its container will be high */
+        }
+
+        .scan-line {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(to bottom, rgba(0, 242, 255, 0.7), rgba(0, 242, 255, 0.1));
+            box-shadow: 0 0 10px #00f2ff;
+            animation: scan 4s linear infinite;
+            z-index: 10;
+        }
+
+        @keyframes scan {
+            0% { top: 0; }
+            100% { top: 100%; }
+        }
+        /* --- End Holographic Map Styles --- */
+    </style>
+    <script>
+        // Set Tailwind config
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        inter: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        'neon-blue': '#00f2ff',
+                        'brand-dark': '#0a0a0f',
+                    },
+                    boxShadow: {
+                        'neon-blue': '0 0 12px #00f2ff', /* Reduced glow */
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-brand-dark text-white font-inter flex flex-col min-h-screen">
+
+    <!-- Notification Container -->
+    <div id="notification-container">
+        <!-- Notifications will be dynamically added here -->
+    </div>
+
+    <!-- 
+      This is the main content wrapper. 
+      It has padding-bottom to avoid being hidden by the fixed bottom nav.
+    -->
+    <main id="main-content" class="flex-grow p-4 md:p-6 pb-28 max-w-lg mx-auto w-full">
+
+        <!-- ============================================= -->
+        <!-- PAGE 1: LOADING (Splash Screen)               -->
+        <!-- ============================================= -->
+        <div id="page-loading" class="page flex flex-col items-center justify-center min-h-[80vh]">
+            <div class="w-16 h-16 border-4 border-neon-blue border-t-transparent rounded-full animate-spin"></div>
+            <h1 class="text-2xl font-bold mt-6 neon-blue-text">ZIOUZE</h1>
+            <p class="text-gray-400 mt-2">Connecting to billboard...</p>
+        </div>
+
+        <!-- ============================================= -->
+        <!-- PAGE 2: CHALLENGE (Initial Landing Page)      -->
+        <!-- ============================================= -->
+        <div id="page-challenge" class="page hidden">
+            <header class="text-center mb-6">
+                <h1 class="text-3xl font-bold neon-blue-text">ZIOUZE</h1>
+                <p class="text-gray-300">Live Challenge</p>
+            </header>
+            
+            <div class="glass-card rounded-3xl p-6"> <!-- More curved -->
+                <h2 class="text-xl font-bold mb-4 text-center">🎯 The Coffee-Break Quiz</h2>
+                <p class="text-gray-300 text-center mb-4">Answer this question from our partner to earn Z-Points!</p>
+                
+                <!-- Simulated Billboard Image (REPLACED) -->
+                <img src="https://images.pexels.com/photos/1797103/pexels-photo-1797103.jpeg?auto=compress&cs=tinysrgb&w=600" 
+                     alt="StarCoffee Ad" 
+                     class="rounded-xl mb-4 border border-white/10"
+                     onerror="this.src='https://placehold.co/600x300/1a1a1a/00f2ff?text=StarCoffee+Ad'; this.onerror=null;"> <!-- Fallback placeholder -->
+                
+                <h3 class="text-lg font-semibold mb-4 text-center">Which new drink is featured?</h3>
+                
+                <div class="space-y-3">
+                    <button onclick="handleAnswer(false)" class="glass-button w-full text-left p-4 rounded-xl font-medium">A) Iced Caramel Latte</button> <!-- More curved -->
+                    <button onclick="handleAnswer(true)" class="glass-button w-full text-left p-4 rounded-xl font-medium">B) Galaxy Frappé</button> <!-- More curved -->
+                    <button onclick="handleAnswer(false)" class="glass-button w-full text-left p-4 rounded-xl font-medium">C) Classic Americano</button> <!-- More curved -->
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================= -->
+        <!-- PAGE 3: REWARD (After Challenge)              -->
+        <!-- ============================================= -->
+        <div id="page-reward" class="page hidden">
+            <div class="flex flex-col items-center justify-center text-center p-6 glass-card rounded-3xl min-h-[70vh]"> <!-- More curved -->
+                <svg class="w-24 h-24 text-neon-blue" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                
+                <h1 class="text-4xl font-extrabold mt-6">SUCCESS!</h1>
+                <p class="text-2xl mt-4">You earned <span id="reward-points" class="font-bold text-neon-blue">20</span> Z-Points!</p>
+                
+                <div class="my-8">
+                    <p class="text-gray-400">Your new balance is</p>
+                    <p class="text-5xl font-bold" id="total-points-reward">140 ZP</p>
+                </div>
+
+                <!-- Call to Action Buttons -->
+                <button onclick="showPage('dashboard')" class="w-full bg-neon-blue text-brand-dark font-bold py-4 px-6 rounded-xl text-lg shadow-neon-blue mb-4"> <!-- More curved -->
+                    Go to My Dashboard
+                </button>
+                <button onclick="showPage('challenge')" class="w-full glass-button py-3 px-6 rounded-xl"> <!-- More curved -->
+                    Next Challenge
+                </button>
+            </div>
+        </div>
+
+        <!-- ============================================= -->
+        <!-- PAGE 4: DASHBOARD (Home Screen)               -->
+        <!-- ============================================= -->
+        <div id="page-dashboard" class="page hidden space-y-6">
+            <header class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold">Dashboard</h1>
+                    <p class="text-gray-400">Welcome back, @NeonUser</p>
+                </div>
+                <!-- Profile Icon -->
+                <div class="w-12 h-12 rounded-full bg-gradient-to-br from-neon-blue to-blue-600 flex items-center justify-center font-bold text-xl border-2 border-white/20">
+                    N
+                </div>
+            </header>
+
+            <!-- Points Card -->
+            <div class="glass-card rounded-3xl p-6 text-center"> <!-- More curved -->
+                <p class="text-gray-300 text-sm uppercase tracking-widest">Total Z-Points</p>
+                <p class="text-6xl font-extrabold my-2 neon-blue-text" id="total-points">140</p>
+                <p class="font-medium text-lg">Level 3: <span class="text-gray-300">Neon Voyager</span></p>
+
+                <!-- Progress Bar -->
+                <div class="w-full bg-gray-700 rounded-full h-3 mt-6">
+                    <div id="progress-bar" class="bg-neon-blue h-3 rounded-full shadow-neon-blue" style="width: 40%"></div>
+                </div>
+                <p id="progress-text" class="text-sm text-gray-400 mt-2">60 ZP to Level 4</p>
+            </div>
+            
+            <!-- Referral Card -->
+            <div class="glass-card rounded-3xl p-6 flex items-center justify-between"> <!-- More curved -->
+                <div>
+                    <h3 class="text-xl font-bold">Invite Friends</h3>
+                    <p class="text-gray-300">Get +50 ZP for each referral!</p>
+                </div>
+                <button onclick="showNotification('Referral link copied!', 'success')" class="bg-neon-blue text-brand-dark font-bold py-2 px-4 rounded-xl shadow-neon-blue"> <!-- More curved -->
+                    Share
+                </button>
+            </div>
+
+            <!-- Reward Vault -->
+            <div class="space-y-4" id="reward-vault-list">
+                 <h2 class="text-2xl font-bold">My Reward Vault</h2>
+                <p id="vault-empty-message" class="text-gray-400 text-sm">Your redeemed rewards will appear here.</p>
+                <!-- Redeemed rewards will be added here dynamically as cards -->
+             </div>
+         </div>
+ 
+        <!-- ============================================= -->
+        <!-- PAGE 5: REDEEM REWARDS                        -->
+        <!-- ============================================= -->
+        <div id="page-redeem" class="page hidden space-y-6">
+            <h1 class="text-3xl font-bold">Redeem Rewards</h1>
+            
+             <!-- Reward Item 1 -->
+            <div onclick="showVoucherDetails('coffee', 100)" class="glass-card glass-button rounded-xl p-4 flex items-center justify-between cursor-pointer"> <!-- More curved -->
+                 <div class="flex items-center space-x-4">
+                     <div class="text-5xl">☕</div>
+                     <div>
+                         <h3 class="text-lg font-semibold">Free Coffee</h3>
+                         <p class="text-sm text-gray-400">StarCoffee</p>
+                     </div>
+                 </div>
+                <button class="bg-neon-blue text-brand-dark font-bold py-2 px-4 rounded-xl shadow-neon-blue w-24 text-center pointer-events-none">
+                     100 ZP
+                 </button>
+             </div>
+ 
+             <!-- Reward Item 2 -->
+            <div onclick="showVoucherDetails('ticket', 500)" class="glass-card glass-button rounded-xl p-4 flex items-center justify-between cursor-pointer"> <!-- More curved -->
+                 <div class="flex items-center space-x-4">
+                     <div class="text-5xl">🎟️</div>
+                     <div>
+                         <h3 class="text-lg font-semibold">Movie Ticket</h3>
+                         <p class="text-sm text-gray-400">CityPlex Cinemas</p>
+                     </div>
+                 </div>
+                <button class="bg-neon-blue text-brand-dark font-bold py-2 px-4 rounded-xl shadow-neon-blue w-24 text-center pointer-events-none">
+                     500 ZP
+                 </button>
+             </div>
+ 
+             <!-- Reward Item 3 (Disabled) -->
+            <div onclick="showVoucherDetails('earbuds', 2500)" class="glass-card glass-button rounded-xl p-4 flex items-center justify-between opacity-50 cursor-pointer"> <!-- More curved -->
+                 <div class="flex items-center space-x-4">
+                     <div class="text-5xl">🎧</div>
+                     <div>
+                         <h3 class="text-lg font-semibold">Wireless Earbuds</h3>
+                         <p class="text-sm text-gray-400">TechZone</p>
+                     </div>
+                 </div>
+                <button class="bg-neon-blue text-brand-dark font-bold py-2 px-4 rounded-xl shadow-neon-blue w-24 text-center pointer-events-none"> <!-- More curved -->
+                     2500 ZP
+                 </button>
+             </div>
+        </div>
+
+        <!-- ============================================= -->
+        <!-- PAGE 6: LEADERBOARD                           -->
+        <!-- ============================================= -->
+        <div id="page-leaderboard" class="page hidden space-y-4">
+            <h1 class="text-3xl font-bold mb-4">Leaderboard</h1>
+
+            <p class="text-gray-300">Top scanners in <span class="font-semibold text-white">Your City</span></p>
+
+            <!-- Leaderboard List -->
+            <div class="space-y-3">
+                <div class="glass-card p-4 rounded-xl flex items-center justify-between border-2 border-neon-blue shadow-neon-blue"> <!-- More curved -->
+                     <div class="flex items-center space-x-4">
+                         <span class="text-2xl font-bold">1.</span>
+                         <div class="w-10 h-10 rounded-full bg-yellow-400 border-2 border-white/20"></div>
+                        <span class="font-semibold text-lg">@GlitchRunner</span>
+                    </div>
+                    <span class="font-bold text-neon-blue text-lg">3450 ZP</span>
+                </div>
+                
+                <div class="glass-card p-4 rounded-xl flex items-center justify-between"> <!-- More curved -->
+                     <div class="flex items-center space-x-4">
+                         <span class="text-2xl font-bold text-gray-400">2.</span>
+                         <div class="w-10 h-10 rounded-full bg-gray-400 border-2 border-white/20"></div>
+                        <span class="font-semibold text-lg">@CyberPunk</span>
+                    </div>
+                    <span class="font-bold text-white text-lg">3120 ZP</span>
+                </div>
+
+                <div class="glass-card p-4 rounded-xl flex items-center justify-between"> <!-- More curved -->
+                     <div class="flex items-center space-x-4">
+                         <span class="text-2xl font-bold text-gray-500">3.</span>
+                         <div class="w-10 h-10 rounded-full bg-orange-400 border-2 border-white/20"></div>
+                        <span class="font-semibold text-lg">@DataDiver</span>
+                    </div>
+                    <span class="font-bold text-white text-lg">2890 ZP</span>
+                </div>
+
+                <div class="text-center py-4">...</div>
+
+                <!-- User's Rank -->
+                <div class="glass-card p-4 rounded-xl flex items-center justify-between bg-neon-blue/20 border border-neon-blue"> <!-- More curved -->
+                     <div class="flex items-center space-x-4">
+                         <span class="text-2xl font-bold" id="user-rank-display">42.</span>
+                         <div class="w-10 h-10 rounded-full bg-gradient-to-br from-neon-blue to-blue-600 border-2 border-white/20"></div>
+                        <span class="font-semibold text-lg">@NeonUser (You)</span>
+                    </div>
+                    <span class="font-bold text-white text-lg" id="user-rank-points">140 ZP</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============================================= -->
+        <!-- PAGE 7: ZIOUZE MAP (NEW)                      -->
+        <!-- ============================================= -->
+        <div id="page-map" class="page hidden space-y-4">
+            <header class="flex items-center mb-4">
+                <button onclick="showPage(previousPage)" class="p-2 rounded-full glass-button">
+                    <!-- Back arrow icon -->
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                </button>
+                <h1 class="text-3xl font-bold text-center flex-grow">ZIOUZE Map</h1>
+            </header>
+
+            <!-- Store Location Card -->
+            <div class="glass-card rounded-3xl p-4 text-center">
+                <p class="text-gray-300">Location to redeem:</p>
+                <h2 id="map-location-display" class="text-xl font-bold text-neon-blue mt-1">StarCoffee, 123 Main St</h2>
+            </div>
+
+            <!-- Holographic Map (UPDATED) -->
+            <div class="w-full h-96 holographic-map-wrapper">
+                <div class="w-full h-full holographic-map-content">
+                    
+                    <!-- NEW: Map Grid Background (replaces old) -->
+                    <div class="map-grid-lines"></div>
+                    
+                    <!-- Scanning Line -->
+                    <div class="scan-line"></div>
+
+                    <!-- NEW: Simulated Buildings -->
+                    <div class="map-buildings-container">
+                        <div class="map-building" style="left: 10%; top: 15%; width: 10%; height: 15%;"></div>
+                        <div class="map-building shop" style="left: 15%; top: 40%; width: 12%; height: 10%;"></div>
+                        <div class="map-building" style="left: 30%; top: 20%; width: 8%; height: 20%;"></div>
+                        <div class="map-building" style="left: 45%; top: 45%; width: 15%; height: 15%;"></div>
+                        <div class="map-building shop" style="left: 60%; top: 60%; width: 10%; height: 10%;"></div>
+                        <div class="map-building" style="left: 70%; top: 10%; width: 15%; height: 25%;"></div>
+                        <div class="map-building" style="left: 80%; top: 75%; width: 10%; height: 15%;"></div>
+                    </div>
+                    <!-- End Simulated Buildings -->
+
+
+                    <!-- 1. Store Location Pin -->
+                    <div id="store-pin" class="absolute map-pin" style="left: 65%; top: 25%; z-index: 20;">
+                        <div class="relative flex flex-col items-center">
+                            <span id="store-pin-label" class="text-sm bg-brand-dark/80 text-white px-2 py-1 rounded-md -translate-y-12 whitespace-nowrap">StarCoffee</span>
+                            <svg class="w-10 h-10 text-red-500 drop-shadow-md" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 0c-4.418 0-8 3.582-8 8 0 4.418 8 16 8 16s8-11.582 8-16c0-4.418-3.582-8-8-8zm0 12c-2.21 0-4-1.79-4-4s1.79-4 4-4 4 1.79 4 4-1.79 4-4 4z"/>
+                            </svg>
+                        </div>
+                    </div>
+
+                    <!-- 2. User Location Pin -->
+                    <div id="user-pin" class="absolute map-pin" style="left: 20%; top: 70%; z-index: 20;">
+                        <div class="relative flex flex-col items-center">
+                            <span class="text-sm bg-brand-dark/80 text-white px-2 py-1 rounded-md -translate-y-10">You</span>
+                            <div class="w-5 h-5 bg-blue-500 rounded-full border-4 border-white shadow-md animate-pulse"></div>
+                        </div>
+                    </div>
+
+                    <!-- 3. Path (SVG Line) -->
+                    <svg id="map-path" class="absolute inset-0 w-full h-full" viewbox="0 0 100 100" preserveaspectratio="none" style="z-index: 15;">
+                        <!-- Path will be dynamically drawn here by JS -->
+                    </svg>
+                </div>
+            </div>
+            
+            <p class="text-sm text-gray-400 text-center">Map functionality is currently in development.</p>
+        </div>
+    </main>
+
+    <!-- ============================================= -->
+    <!-- BOTTOM NAVIGATION BAR (Fixed)                 -->
+    <!-- ============================================= -->
+    <nav id="bottom-nav" class="fixed bottom-0 left-0 right-0 max-w-lg mx-auto p-4">
+        <div class="flex justify-around items-center glass-card rounded-3xl px-6 py-3"> <!-- More curved -->
+            
+            <!-- Nav Button: Dashboard -->
+            <button id="nav-dashboard" class="nav-btn p-2 rounded-full transition-transform duration-200 hover:scale-110" data-page="dashboard">
+                <svg class="w-7 h-7" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            </button>
+            
+            <!-- Nav Button: Redeem -->
+            <button id="nav-redeem" class="nav-btn p-2 rounded-full text-gray-400 transition-transform duration-200 hover:scale-110" data-page="redeem">
+                <svg class="w-7 h-7" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </button>
+            
+            <!-- Nav Button: Leaderboard -->
+            <button id="nav-leaderboard" class="nav-btn p-2 rounded-full text-gray-400 transition-transform duration-200 hover:scale-110" data-page="leaderboard">
+                <svg class="w-7 h-7" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            </button>
+            
+        </div>
+    </nav>
+
+    <!-- ============================================= -->
+    <!-- MODAL: CONFIRM REDEMPTION (NEW)             -->
+    <!-- ============================================= -->
+    <div id="redeem-modal" class="fixed inset-0 bg-black/60 backdrop-filter backdrop-blur-md flex items-center justify-center p-6 z-50 hidden">
+        <div class="glass-card rounded-3xl p-6 w-full max-w-sm text-center">
+            <h2 class="text-2xl font-bold mb-4">Confirm Redemption</h2>
+            <p class="text-gray-300 mb-6">Are you at the store? This will mark your voucher as 'Used'. This action cannot be undone.</p>
+            
+            <div class="space-y-3">
+                <button id="modal-confirm-btn" onclick="confirmRedemption()" class="w-full bg-red-500 text-white font-bold py-3 px-6 rounded-xl">
+                    Yes, Mark as Used
+                </button>
+                <button onclick="hideRedeemConfirm()" class="w-full glass-button py-3 px-6 rounded-xl">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ============================================= -->
+    <!-- MODAL: VOUCHER DETAILS (NEW)                -->
+    <!-- ============================================= -->
+    <div id="voucher-modal" class="fixed inset-0 bg-black/60 backdrop-filter backdrop-blur-md flex items-center justify-center p-6 z-40 hidden">
+        <div class="glass-card rounded-3xl p-6 w-full max-w-sm">
+            <!-- Close Button -->
+            <button onclick="hideVoucherModal()" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            
+            <!-- Header -->
+            <div class="text-center mb-6">
+                <div id="modal-voucher-emoji" class="text-6xl">☕</div>
+                <h2 id="modal-voucher-title" class="text-3xl font-bold mt-2">Free Coffee</h2>
+                <p id="modal-voucher-brand" class="text-lg text-gray-300">StarCoffee</p>
+            </div>
+
+            <!-- Status -->
+            <div class="mb-6">
+                <p class="text-sm text-gray-400 uppercase tracking-widest text-center">Status</p>
+                <p id="modal-voucher-status" class="text-2xl font-bold text-center text-green-400">Available</p>
+            </div>
+
+            <!-- Coupon Code -->
+            <div class="mb-6 bg-white/90 rounded-xl p-4 flex items-center space-x-4">
+                <!-- Simulated QR Code -->
+                <img src="https://placehold.co/100x100/ffffff/0a0a0f?text=SCAN+ME" alt="QR Code" class="w-24 h-24 rounded-lg border-4 border-gray-200">
+                <div class="text-brand-dark">
+                    <p class="text-sm font-medium text-gray-600">Coupon Code</p>
+                    <p id="modal-voucher-code" class="text-2xl font-extrabold tracking-wider">ZIOUZE-A4B8</p>
+                    <p class="text-xs text-gray-500 mt-2">Show this code to the cashier to redeem your reward.</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="space-y-3">
+                <button id="modal-voucher-map-btn" class="w-full glass-button py-3 px-6 rounded-xl font-semibold flex items-center justify-center space-x-2">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+                    <span>Show on Map</span>
+                </button>
+                
+                <button id="modal-voucher-action-btn" class="w-full bg-neon-blue text-brand-dark font-bold py-3 px-6 rounded-xl text-lg shadow-neon-blue">
+                    Redeem for 100 ZP
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <script>
+        // --- App State ---
+        let userPoints = 120; // Initial points
+        let userLevel = 3;
+        let pointsToNextLevel = 100; // 120 + 100 = 220
+        let currentPointsInLevel = 120;
+        let userRank = 42;
+        let userVault = []; // Holds redeemed rewards
+        let currentPage = 'loading';
+        const pages = ['loading', 'challenge', 'reward', 'dashboard', 'redeem', 'leaderboard', 'map', 'voucher-modal'];
+        let currentItemToRedeemId = null; // Stores the ID of the voucher being confirmed
+        let previousPage = 'dashboard'; // To track where to go back from map
+ 
+        // --- Reward Data ---
+        const rewardDatabase = {
+            'coffee': { emoji: '☕', name: 'Free Coffee', brand: 'StarCoffee', location: 'StarCoffee, 123 Main St', coords: { x: '65%', y: '25%' } },
+            'ticket': { emoji: '🎟️', name: 'Movie Ticket', brand: 'CityPlex Cinemas', location: 'CityPlex, 456 Plaza Ave', coords: { x: '80%', y: '60%' } },
+            'earbuds': { emoji: '🎧', name: 'Wireless Earbuds', brand: 'TechZone', location: 'TechZone, 789 Tech Blvd', coords: { x: '30%', y: '35%' } }
+        };
+
+        // --- Navigation ---
+         
+        /**
+         * Shows a page by ID and hides all others
+         * @param {string} pageId - The ID of the page to show (e.g., 'dashboard')
+         */
+        function showPage(pageId) {
+            if (!pages.includes(pageId)) {
+                console.error("Page not found:", pageId);
+                return;
+            }
+            
+            // Track previous page for map 'back' button
+            if (currentPage !== 'map' && currentPage !== 'voucher-modal' && currentPage !== 'redeem-modal') {
+                previousPage = currentPage;
+            }
+
+            // Hide all pages (except modals)
+            pages.forEach(p => {
+                const pageEl = document.getElementById(`page-${p}`);
+                if (pageEl) pageEl.classList.add('hidden');
+            });
+
+            // Show the target page
+            const targetPageEl = document.getElementById(`page-${pageId}`);
+            if (targetPageEl) {
+                targetPageEl.classList.remove('hidden');
+                targetPageEl.classList.add('page'); // Add animation class
+            }
+            
+            currentPage = pageId;
+            updateNavActiveState();
+            window.scrollTo(0, 0); // Scroll to top on page change
+        }
+
+        /**
+         * Updates the active state of the bottom navigation bar
+         */
+        function updateNavActiveState() {
+            const navButtons = document.querySelectorAll('.nav-btn');
+            navButtons.forEach(btn => {
+                if (btn.dataset.page === currentPage) {
+                    btn.classList.remove('text-gray-400');
+                    btn.classList.add('text-neon-blue', 'scale-110');
+                } else {
+                    btn.classList.add('text-gray-400');
+                    btn.classList.remove('text-neon-blue', 'scale-110');
+                }
+            });
+        }
+
+        // --- Game Logic ---
+        
+        /**
+         * Handles the user's answer from the challenge
+         * @param {boolean} isCorrect - Whether the chosen answer was correct
+         */
+        function handleAnswer(isCorrect) {
+             let pointsWon = 0;
+             if (isCorrect) {
+                 pointsWon = 20; // Award 20 points for correct answer
+                 userPoints += pointsWon;
+
+                // Update the reward page text
+                document.getElementById('reward-points').innerText = pointsWon;
+                document.getElementById('total-points-reward').innerText = `${userPoints} ZP`;
+                
+                // Update the global UI state
+                updateUI();
+                
+                // Show the reward page
+                showPage('reward');
+            } else {
+                // Show error notification
+                showNotification("Incorrect! That's not it.", 'error');
+             }
+        }
+
+        /**
+         * Handles the *logic* of redeeming a reward (subtracts points, adds to vault)
+         * @param {string} itemKey - The key of the item in rewardDatabase
+         * @param {number} cost - The point cost of the item
+         */
+        function redeemReward(itemKey, cost) {
+            // Check if user already has an "available" version of this reward
+            const hasAvailable = userVault.some(item => item.itemKey === itemKey && item.status === 'available');
+
+            if (hasAvailable) {
+                showNotification('You already have this reward available!', 'info');
+                return;
+            }
+
+            if (userPoints >= cost) {
+                // Subtract points
+                userPoints -= cost;
+                
+                // Add to vault as an object
+                const reward = rewardDatabase[itemKey];
+                const newVoucher = {
+                    id: `voucher-${Date.now()}`, // Unique ID for each voucher
+                    itemKey: itemKey,
+                    status: 'available', // 'available' or 'redeemed'
+                    code: `ZIOUZE-${Math.random().toString(36).substr(2, 4).toUpperCase()}` // Generate random code
+                };
+                userVault.push(newVoucher);
+                
+                // Update UI
+                updateUI();
+                
+                // Show success notification
+                showNotification(`Redeemed ${reward.name}!`, 'success');
+                // Vibrate (if supported)
+                if ('vibrate' in navigator) navigator.vibrate(100);
+                
+                return newVoucher; // Return the new voucher so modal can update
+
+            } else {
+                // Show error notification
+                showNotification('Insufficient Z-Points!', 'error');
+                return null;
+            }
+        }
+
+        /**
+         * Shows the map page for a specific location
+         * @param {string} locationString - The address or name of the location
+         * @param {object} coords - The {x, y} coordinates for the pin
+         */
+        function showMap(locationString, coords) {
+            document.getElementById('map-location-display').innerText = locationString;
+            
+            // --- Update Simulated Map ---
+            const storePin = document.getElementById('store-pin');
+            const storePinLabel = document.getElementById('store-pin-label');
+            const userPin = document.getElementById('user-pin');
+            const mapPath = document.getElementById('map-path');
+
+            // 1. Set Pin Positions
+            storePin.style.left = coords.x;
+            storePin.style.top = coords.y;
+            storePinLabel.innerText = locationString.split(',')[0]; // "StarCoffee"
+            
+            // 2. Get pin coordinates relative to the map container (in percentages)
+            const userX = parseFloat(userPin.style.left); // 20
+            const userY = parseFloat(userPin.style.top); // 70
+            const storeX = parseFloat(storePin.style.left); // 65
+            const storeY = parseFloat(storePin.style.top); // 25
+
+            // 3. Draw SVG Path
+            mapPath.innerHTML = `<path d="M ${userX} ${userY} Q ${userX} ${storeY} ${storeX} ${storeY}" 
+                                     stroke="#00f2ff" stroke-width="2" fill="none" 
+                                     stroke-dasharray="4 4" class="animate-pulse" />`;
+            
+            showPage('map');
+        }
+
+        /**
+         * Shows the confirmation modal for redeeming an item
+         * @param {string} itemId - The unique ID of the voucher
+         */
+        function showRedeemConfirm(itemId) {
+            currentItemToRedeemId = itemId;
+            document.getElementById('redeem-modal').classList.remove('hidden');
+        }
+
+        /**
+         * Hides the confirmation modal
+         */
+        function hideRedeemConfirm() {
+            currentItemToRedeemId = null;
+            document.getElementById('redeem-modal').classList.add('hidden');
+        }
+
+        /**
+         * Confirms the redemption, marks the voucher as 'redeemed'
+         */
+        function confirmRedemption() {
+            if (!currentItemToRedeemId) return;
+
+            const voucherIndex = userVault.findIndex(item => item.id === currentItemToRedeemId);
+            if (voucherIndex > -1) {
+                userVault[voucherIndex].status = 'redeemed';
+                updateUI(); // Refresh the vault list
+                hideRedeemConfirm();
+                // Re-show the voucher modal with the updated "Redeemed" status
+                showVoucherDetails(currentItemToRedeemId);
+                showNotification('Voucher marked as used!', 'success');
+            } else {
+                hideRedeemConfirm();
+                showNotification('Error: Could not find voucher.', 'error');
+            }
+        }
+
+        /**
+         * Shows the new voucher details modal
+         * @param {string} itemIdOrKey - The item key (e.g. 'coffee') or voucher ID (e.g. 'voucher-12345')
+         * @param {number | null} cost - The cost, if coming from the redeem page
+         */
+        function showVoucherDetails(itemIdOrKey, cost = null) {
+            const modal = document.getElementById('voucher-modal');
+            const emojiEl = document.getElementById('modal-voucher-emoji');
+            const titleEl = document.getElementById('modal-voucher-title');
+            const brandEl = document.getElementById('modal-voucher-brand');
+            const statusEl = document.getElementById('modal-voucher-status');
+            const codeEl = document.getElementById('modal-voucher-code');
+            const mapBtn = document.getElementById('modal-voucher-map-btn');
+            const actionBtn = document.getElementById('modal-voucher-action-btn');
+
+            let voucher = null;
+            let reward = null;
+            let isPurchase = (cost !== null);
+            let itemKey = isPurchase ? itemIdOrKey : null;
+
+            if (isPurchase) {
+                // --- Case 1: Clicked from Redeem Page ---
+                itemKey = itemIdOrKey;
+                reward = rewardDatabase[itemKey];
+                // Check if we *already* have an available one in the vault
+                voucher = userVault.find(v => v.itemKey === itemKey && v.status === 'available');
+            } else {
+                // --- Case 2: Clicked from Vault ---
+                voucher = userVault.find(v => v.id === itemIdOrKey);
+                if (!voucher) {
+                    console.error('Voucher not found!');
+                    return;
+                }
+                itemKey = voucher.itemKey;
+                reward = rewardDatabase[itemKey];
+            }
+
+            if (!reward) {
+                console.error('Reward not found!');
+                return;
+            }
+
+            // --- Populate Modal Content ---
+            emojiEl.innerText = reward.emoji;
+            titleEl.innerText = reward.name;
+            brandEl.innerText = reward.brand;
+            codeEl.innerText = voucher ? voucher.code : 'REDEEM-FIRST';
+
+            // --- Configure Map Button ---
+            mapBtn.onclick = () => showMap(reward.location, reward.coords);
+
+            // --- Configure Status & Action Button ---
+            if (voucher) {
+                // We have this voucher in our vault
+                if (voucher.status === 'available') {
+                    statusEl.innerText = 'Available';
+                    statusEl.className = 'text-2xl font-bold text-center text-green-400';
+                    actionBtn.innerText = 'Mark as Used';
+                    actionBtn.disabled = false;
+                    actionBtn.className = "w-full bg-red-500 text-white font-bold py-3 px-6 rounded-xl text-lg";
+                    actionBtn.onclick = () => showRedeemConfirm(voucher.id);
+                } else { // 'redeemed'
+                    statusEl.innerText = 'Redeemed';
+                    statusEl.className = 'text-2xl font-bold text-center text-gray-400';
+                    actionBtn.innerText = 'Used';
+                    actionBtn.disabled = true;
+                    actionBtn.className = "w-full bg-gray-600 text-gray-900 font-bold py-3 px-6 rounded-xl text-lg opacity-70";
+                    actionBtn.onclick = null;
+                }
+            } else {
+                // This is a new purchase from the Redeem page
+                statusEl.innerText = 'Not Redeemed';
+                statusEl.className = 'text-2xl font-bold text-center text-yellow-400';
+                
+                if (userPoints >= cost) {
+                    actionBtn.innerText = `Redeem for ${cost} ZP`;
+                    actionBtn.disabled = false;
+                    actionBtn.className = "w-full bg-neon-blue text-brand-dark font-bold py-3 px-6 rounded-xl text-lg shadow-neon-blue";
+                    actionBtn.onclick = () => {
+                        const newVoucher = redeemReward(itemKey, cost);
+                        if (newVoucher) {
+                            // Instantly update the modal to reflect the "Available" state
+                            showVoucherDetails(newVoucher.id);
+                        }
+                    };
+                } else {
+                    actionBtn.innerText = `Insufficient Points (${cost} ZP)`;
+                    actionBtn.disabled = true;
+                    actionBtn.className = "w-full bg-gray-600 text-gray-900 font-bold py-3 px-6 rounded-xl text-lg opacity-70";
+                    actionBtn.onclick = null;
+                }
+            }
+            
+            modal.classList.remove('hidden');
+        }
+
+        /**
+         * Hides the voucher details modal
+         */
+        function hideVoucherModal() {
+            document.getElementById('voucher-modal').classList.add('hidden');
+        }
+
+        /**
+         * Shows an iOS-style notification
+         * @param {string} message - The text to display
+         * @param {string} type - 'info', 'success', or 'error'
+         */
+        function showNotification(message, type = 'info') {
+            const container = document.getElementById('notification-container');
+
+            // Create icon
+            let iconSvg = '';
+            if (type === 'success') {
+                iconSvg = `<svg class="notification-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+            } else if (type === 'error') {
+                iconSvg = `<svg class="notification-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+            } else {
+                iconSvg = `<svg class="notification-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+            }
+
+            // Create notification element
+            const popup = document.createElement('div');
+            popup.className = `notification-popup ${type}`;
+            popup.innerHTML = `
+                ${iconSvg}
+                <span class="font-medium">${message}</span>
+            `;
+
+            // Add to container
+            container.appendChild(popup);
+
+            // Animate in
+            setTimeout(() => popup.classList.add('show'), 10);
+
+            // Animate out and remove
+            setTimeout(() => {
+                popup.classList.add('hide');
+                popup.addEventListener('transitionend', () => popup.remove());
+            }, 3000); // 3 seconds
+        }
+
+        // --- UI Updates ---
+        
+        /**
+         * Updates all dynamic UI elements with the current state
+         */
+        function updateUI() {
+            // Dashboard Page
+            document.getElementById('total-points').innerText = userPoints;
+            // Calculate level progress
+            // This is a simple calculation, a real one would be more complex
+            const pointsInCurrentLevel = userPoints % 100; // e.g., 140 -> 40
+            const progressPercent = pointsInCurrentLevel; // 40 -> 40%
+            document.getElementById('progress-bar').style.width = `${progressPercent}%`;
+            document.getElementById('progress-text').innerText = `${100 - pointsInCurrentLevel} ZP to next level`;
+
+            // Update Reward Vault
+            const vaultList = document.getElementById('reward-vault-list');
+            const emptyMessage = document.getElementById('vault-empty-message');
+            
+            // Clear existing items (but not the title)
+            vaultList.querySelectorAll('.vault-item').forEach(item => item.remove());
+
+            if (userVault.length === 0) {
+                emptyMessage.classList.remove('hidden');
+            } else {
+                emptyMessage.classList.add('hidden');
+                // Sort to show 'available' items first
+                userVault.sort((a, b) => (a.status === 'available' ? -1 : 1) - (b.status === 'available' ? -1 : 1));
+
+                userVault.forEach(voucher => {
+                    const reward = rewardDatabase[voucher.itemKey];
+                    const isAvailable = voucher.status === 'available';
+
+                    const itemEl = document.createElement('div');
+                    // Add onclick to the entire card
+                    itemEl.setAttribute('onclick', `showVoucherDetails('${voucher.id}')`);
+                    
+                    let statusColor = isAvailable ? 'text-green-400' : 'text-gray-400';
+                    let statusText = isAvailable ? 'Available' : 'Redeemed';
+
+                    itemEl.className = `glass-card glass-button p-4 rounded-2xl space-y-3 vault-item cursor-pointer ${isAvailable ? '' : 'opacity-60'}`;
+                    itemEl.innerHTML = `
+                        <div class="flex justify-between items-start">
+                            <div class="flex items-center space-x-4">
+                                <div class="text-4xl">${reward.emoji}</div>
+                                <div>
+                                    <h4 class="font-semibold">${reward.name}</h4>
+                                    <p class="text-sm text-gray-400">From ${reward.brand}</p>
+                                </div>
+                            </div>
+                            <span class="font-bold text-sm uppercase ${statusColor}">${statusText}</span>
+                        </div>
+                    `;
+                    vaultList.appendChild(itemEl);
+                });
+            }
+            
+            // Leaderboard Page
+            document.getElementById('user-rank-display').innerText = `${userRank}.`;
+            document.getElementById('user-rank-points').innerText = `${userPoints} ZP`;
+            
+            // ... update other elements as needed
+        }
+        
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            // Attach nav button listeners
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    showPage(btn.dataset.page);
+                });
+            });
+
+            // Simulate loading process
+            setTimeout(() => {
+                // Land on the challenge page after loading
+                showPage('challenge');
+            }, 1500); // 1.5-second simulated load
+            
+            // Initialize UI
+            updateUI();
+        });
+
+    </script>
+</body>
+</html>
